@@ -15,13 +15,14 @@ router.get('/register', function (req, res, next) {
 });
 
 router.post('/register/personal-info-card', function (req, res, next) {
+  console.log(req.body)
   const email = (req.body.email || '').trim().toLowerCase();
   const username = (req.body.username || '').trim();
   const userLastName = (req.body.userLastName || '').trim();
 
   const validationError = validatePersonalInfo({ email, username, userLastName });
   if (validationError) {
-    return res.status(400).json({ error: validationError });
+    return res.status(400).json(validationError);
   }
   res.cookie('registerData', { email, username, userLastName }, { maxAge: REGISTER_TIMEOUT * 1000, httpOnly: true });
   res.json({ ok: true })
@@ -31,15 +32,17 @@ router.post('/register/personal-info-card', function (req, res, next) {
 function validatePersonalInfo({ email, username, userLastName }){
 
   if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })){
-    return 'Invalid email address.';}
+    return {field: 'email', message: 'Invalid email address.'};
+  }
   if (USERS.some(u => u.email === email)) {
-    return 'This email is already registered.';}
+    return {field: 'email', message: 'This email is already registered.'};
+  }
 
   if (!isValidEnglishName(username)) {
-    return 'Invalid username.';
+    return {field: 'username', message: 'Invalid username.'};
   }
   if (!isValidEnglishName(userLastName)) {
-    return 'Invalid last name.';
+    return {field: 'userLastName', message: 'Invalid last name.'};
   }
   return null;
 }
