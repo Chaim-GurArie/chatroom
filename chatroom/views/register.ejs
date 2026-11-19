@@ -14,8 +14,8 @@
 
             <form action="/Register" method="POST">
                 <div class="mb-3">
-                    <label for="mail" class="form-label">Email address</label>
-                    <input type="email" class="form-control" id="email" name="email" placeholder="name@example.com"
+                    <label for="email" class="form-label">Email address</label>
+                    <input type="email" class="form-control" id="email" name="email" value="<%= data.email || '' %>" placeholder="name@example.com"
                         required maxlength="32" />
                     <div class="invalid-feedback">Please enter a valid email address.</div>
                 </div>
@@ -23,14 +23,14 @@
 
                 <div class="mb-4">
                     <label for="username" class="form-label">Username</label>
-                    <input type="text" class="form-control" id="username" name="username"
+                    <input type="text" class="form-control" id="username" name="username" value="<%= data.username || '' %>"
                         placeholder="Enter your username" required maxlength="32" pattern="[a-zA-Z]+" minlength="3" />
                     <div class="invalid-feedback">Please enter a valid username.</div>
                 </div>
 
                 <div class="mb-4">
                     <label for="userLastName" class="form-label">Last Name</label>
-                    <input type="text" class="form-control" id="userLastName" name="userLastName"
+                    <input type="text" class="form-control" id="userLastName" name="userLastName" value="<%= data.userLastName || '' %>"
                         placeholder="Enter your last name" required maxlength="32" pattern="[a-zA-Z]+" minlength="3" />
                     <div class="invalid-feedback">Please enter a valid last name.</div>
                 </div>

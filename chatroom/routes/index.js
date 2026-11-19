@@ -11,8 +11,10 @@ router.get('/', function (req, res, next) {
 });
 
 router.get('/register', function (req, res, next) {
-  res.render('register', { title: 'Register' });
+  //res.render('register', { title: 'Register' });
+  res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
 });
+
 
 router.post('/register/personal-info-card', function (req, res, next) {
   console.log(req.body)
@@ -29,25 +31,25 @@ router.post('/register/personal-info-card', function (req, res, next) {
 });
 
 
-function validatePersonalInfo({ email, username, userLastName }){
+function validatePersonalInfo({ email, username, userLastName }) {
 
-  if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })){
-    return {field: 'email', message: 'Invalid email address.'};
+  if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
+    return { field: 'email', message: 'Invalid email address.' };
   }
   if (USERS.some(u => u.email === email)) {
-    return {field: 'email', message: 'This email is already registered.'};
+    return { field: 'email', message: 'This email is already registered.' };
   }
 
   if (!isValidEnglishName(username)) {
-    return {field: 'username', message: 'Invalid username.'};
+    return { field: 'username', message: 'Invalid username.' };
   }
   if (!isValidEnglishName(userLastName)) {
-    return {field: 'userLastName', message: 'Invalid last name.'};
+    return { field: 'userLastName', message: 'Invalid last name.' };
   }
   return null;
 }
 
-function isValidEnglishName(value){
+function isValidEnglishName(value) {
   return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
 }
 
