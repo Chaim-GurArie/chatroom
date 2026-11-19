@@ -1,14 +1,52 @@
 var express = require('express');
+const validator = require('validator');
+const REGISTER_TIMEOUT = 30;
+const USERS = [{ email: 'test@mail.com' }];
 var router = express.Router();
 
 /* GET home page. */
-router.get('/', function(req, res, next) {
+router.get('/', function (req, res, next) {
   //res.render('index', { title: 'Express' });
   res.render('login', { title: 'Login' });
 });
 
-router.get('/register', function(req, res, next) {
+router.get('/register', function (req, res, next) {
   res.render('register', { title: 'Register' });
 });
+
+router.post('/register/personal-info-card', function (req, res, next) {
+  const email = (req.body.email || '').trim().toLowerCase();
+  const username = (req.body.username || '').trim();
+  const userLastName = (req.body.userLastName || '').trim();
+
+  const validationError = validatePersonalInfo({ email, username, userLastName });
+  if (validationError) {
+    return res.status(400).json({ error: validationError });
+  }
+  res.cookie('registerData', { email, username, userLastName }, { maxAge: REGISTER_TIMEOUT * 1000, httpOnly: true });
+  res.json({ ok: true })
+});
+
+
+function validatePersonalInfo({ email, username, userLastName }){
+
+  if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })){
+    return 'Invalid email address.';}
+  if (USERS.some(u => u.email === email)) {
+    return 'This email is already registered.';}
+
+  if (!isValidEnglishName(username)) {
+    return 'Invalid username.';
+  }
+  if (!isValidEnglishName(userLastName)) {
+    return 'Invalid last name.';
+  }
+  return null;
+}
+
+function isValidEnglishName(value){
+  return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
+}
+
 
 module.exports = router;
