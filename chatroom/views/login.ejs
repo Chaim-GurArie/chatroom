@@ -9,6 +9,9 @@
 
     <div class="card shadow-sm border-0" style="width: 100%; max-width: 400px;">
         <div class="card-body p-4 p-md-5">
+            <% if (registered) { %>
+  <div class="alert alert-success">you are now registered</div>
+<% } %>
             <h2 class="card-title text-center fw-bold mb-4">Login</h2>
 
             <form action="/login" method="POST">
