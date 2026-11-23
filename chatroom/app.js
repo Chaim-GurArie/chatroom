@@ -11,6 +11,7 @@ var usersRouter = require('./routes/users');
 const sequelize = require('./models');
 
 require('./models/User');
+require('./models/Message');
 
 sequelize.authenticate()
   .then(() => console.log('DB connected'))
