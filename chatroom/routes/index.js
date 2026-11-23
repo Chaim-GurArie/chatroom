@@ -1,5 +1,6 @@
 var express = require('express');
 const validator = require('validator');
+const bcrypt=require('bcrypt');
 const User = require('../models/User');
 const REGISTER_TIMEOUT = 30;
 var router = express.Router();
@@ -69,12 +70,12 @@ router.post('/register/credentials-card', async function (req, res, next) {
         message: 'This email is already registered.'
       });
     }
-
+    const hashedPassword = await bcrypt.hash(password, 10);
     const newUser = await User.create({
       email: email,
       username: username,
       userLastName: userLastName,
-      password: password 
+      password: hashedPassword 
     });
 
     console.log('Created user ID:', newUser.id);
