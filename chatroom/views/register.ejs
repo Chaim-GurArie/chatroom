@@ -14,7 +14,7 @@
             <div class="alert alert-warning d-none" role="alert" id="registerErrorAlert">
                 <span id="registerErrorMessage"></span>
             </div>
-            <form >
+            <form novalidate>
                 <div class="mb-3">
                     <label for="email" class="form-label">Email address</label>
                     <input type="email" class="form-control" id="email" name="email" value="<%= data.email || '' %>"
@@ -57,7 +57,7 @@
         <div class="card-body p-4 p-md-5">
             <h2 id="credentialsCardTitle" class="card-title text-center fw-bold mb-4">Login</h2>
 
-            <form action="/login" method="POST" id="credentialsForm">
+            <form action="/login" method="POST" id="credentialsForm" novalidate>
                 <div class="mb-3">
                     <label for="password" class="form-label">Password</label>
                     <input type="password" class="form-control" id="password" name="password"

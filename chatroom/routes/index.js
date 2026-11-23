@@ -109,6 +109,15 @@ router.post('/register/credentials-card', async function (req, res, next) {
 router.post('/login', async function (req, res, next) {
   const password = (req.body.password || '').trim();
   const email = (req.body.email || '').trim().toLowerCase();
+
+  if(!password||!email){
+    req.session.loginError = 'Email and password are required.';
+      return res.redirect('/');
+  }
+  if(!validator.isLength(password, { min: 6, max: 32 }) ||!isValidEmail(email)){
+     req.session.loginError = 'Invalid email or password.';
+      return res.redirect('/');
+  }
    try {
     const existingUser = await User.findOne({ where: { email } });
     if (!existingUser) {
@@ -176,6 +185,10 @@ function isValidPassword(value) {
       minNumbers: 1,
       minSymbols: 1
     });
+}
+
+function isValidEmail(value) {
+  return validator.isEmail(value) && validator.isLength(value, { max: 32 });
 }
 
 function requireLogin(req,res,next){
