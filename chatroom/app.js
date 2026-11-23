@@ -7,6 +7,18 @@ var logger = require('morgan');
 var indexRouter = require('./routes/index');
 var usersRouter = require('./routes/users');
 
+//--------------------------------
+const sequelize = require('./models');
+
+require('./models/User');
+
+sequelize.authenticate()
+  .then(() => console.log('DB connected'))
+  .then(() => sequelize.sync())
+  .then(() => console.log('Tables synced'))
+  .catch(err => console.error('DB error:', err.message));
+
+//---------------------------------
 var app = express();
 
 // view engine setup

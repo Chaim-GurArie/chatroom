@@ -1,7 +1,7 @@
 var express = require('express');
 const validator = require('validator');
+const User = require('../models/User');
 const REGISTER_TIMEOUT = 30;
-const USERS = [];
 var router = express.Router();
 
 /* GET home page. */
@@ -16,8 +16,7 @@ router.get('/register', function (req, res, next) {
 });
 
 
-router.post('/register/personal-info-card', function (req, res, next) {
-  console.log(req.body)
+router.post('/register/personal-info-card', async function (req, res, next) {
   const email = (req.body.email || '').trim().toLowerCase();
   const username = (req.body.username || '').trim();
   const userLastName = (req.body.userLastName || '').trim();
@@ -26,85 +25,115 @@ router.post('/register/personal-info-card', function (req, res, next) {
   if (validationError) {
     return res.status(400).json(validationError);
   }
-  if (USERS.some(u => u.email === email)) {
-    return res.status(409).json({ field: 'email', message: 'This email is already registered.' });
+
+  try {
+    const existingUser = await User.findOne({ where: { email } });
+    if (existingUser) {
+      return res.status(409).json({
+        field: 'email',
+        message: 'This email is already registered.'
+      });
+    }
+
+    res.cookie('registerData', { email, username, userLastName }, {
+      maxAge: REGISTER_TIMEOUT * 1000,
+      httpOnly: true
+    });
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Server error' });
   }
-  res.cookie('registerData', { email, username, userLastName }, { maxAge: REGISTER_TIMEOUT * 1000, httpOnly: true });
-  res.json({ ok: true })
 });
 
-router.post('/register/credentials-card', function (req, res, next) {
-  console.log(req.body)
+router.post('/register/credentials-card', async function (req, res, next) {
   const registerData = req.cookies.registerData;
   if (!registerData) {
     return res.status(410).json({ message: 'Registration session expired. Please start over.' });
   }
+
+  const { email, username, userLastName } = registerData;
   const password = (req.body.password || '').trim();
   const confirmPassword = (req.body.confirmPassword || '').trim();
 
-  const passwordError = validatePassword({password, confirmPassword});
+  const passwordError = validatePassword({ password, confirmPassword });
   if (passwordError) {
     return res.status(400).json(passwordError);
   }
-  if (USERS.some(u => u.email === registerData.email)) {
-  return res.status(409).json({ field: 'email', message: 'this email is already in use, please choose another one' });
-}
-  USERS.push({
-    email: registerData.email,
-    username: registerData.username,
-    userLastName: registerData.userLastName,
-    password: password
-  });
-  res.clearCookie('registerData');
-res.json({ ok: true })
+
+  try {
+    const existingUser = await User.findOne({ where: { email } });
+    if (existingUser) {
+      return res.status(409).json({
+        field: 'email',
+        message: 'This email is already registered.'
+      });
+    }
+
+    const newUser = await User.create({
+      email: email,
+      username: username,
+      userLastName: userLastName,
+      password: password 
+    });
+
+    console.log('Created user ID:', newUser.id);
+    res.clearCookie('registerData');
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: 'Server error' });
+  }
 });
 
 
 
 
 
-  function validatePersonalInfo({ email, username, userLastName }) {
 
-    if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
-      return { field: 'email', message: 'Invalid email address.' };
+
+    function validatePersonalInfo({ email, username, userLastName }) {
+
+      if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
+        return { field: 'email', message: 'Invalid email address.' };
+      }
+
+      if (!isValidEnglishName(username)) {
+        return { field: 'username', message: 'Invalid username.' };
+      }
+      if (!isValidEnglishName(userLastName)) {
+        return { field: 'userLastName', message: 'Invalid last name.' };
+      }
+      return null;
     }
 
-    if (!isValidEnglishName(username)) {
-      return { field: 'username', message: 'Invalid username.' };
+    function isValidEnglishName(value) {
+      return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
     }
-    if (!isValidEnglishName(userLastName)) {
-      return { field: 'userLastName', message: 'Invalid last name.' };
+
+    function validatePassword({ password, confirmPassword }) {
+      if (!isValidPassword(password)) {
+        return { field: 'password', message: 'Invalid password.' };
+      }
+      if (!isValidPassword(confirmPassword)) {
+        return { field: 'confirmPassword', message: 'Invalid password.' };
+      }
+      if (password !== confirmPassword) {
+        return { field: 'confirmPassword', message: 'Passwords do not match.' };
+      }
     }
-    return null;
-  }
 
-  function isValidEnglishName(value) {
-    return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
-  }
-
-  function validatePassword({ password, confirmPassword }) {
-    if (!isValidPassword(password)) {
-      return { field: 'password', message: 'Invalid password.' };
+    function isValidPassword(value) {
+      return validator.isLength(value, { min: 6, max: 32 }) &&
+        validator.isStrongPassword(value, {
+          minLength: 6,
+          minLowercase: 1,
+          minUppercase: 1,
+          minNumbers: 1,
+          minSymbols: 1
+        });
     }
-    if (!isValidPassword(confirmPassword)) {
-      return { field: 'confirmPassword', message: 'Invalid password.' };
-    }
-    if (password !== confirmPassword) {
-      return { field: 'confirmPassword', message: 'Passwords do not match.'};
-    }
-  }
-
-  function isValidPassword(value) {
-    return validator.isLength(value, { min: 6, max: 32 }) &&
-      validator.isStrongPassword(value, {
-        minLength: 6,
-        minLowercase: 1,
-        minUppercase: 1,
-        minNumbers: 1,
-        minSymbols: 1
-      });
-  }
 
 
 
-module.exports = router;
+    module.exports = router;
