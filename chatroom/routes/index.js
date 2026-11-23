@@ -6,19 +6,32 @@ const REGISTER_TIMEOUT = 30;
 var router = express.Router();
 
 /* GET home page. */
-router.get('/', function (req, res, next) {
+router.get('/', redirectIfLoggedIn,function (req, res, next) {
   const error = req.session.loginError;
   delete req.session.loginError;
 
   const registered = req.session.registerSuccess;
   delete req.session.registerSuccess;
-  //res.render('index', { title: 'Express' });
   res.render('login', { title: 'Login', registered, error });
 });
 
-router.get('/register', function (req, res, next) {
-  //res.render('register', { title: 'Register' });
+router.get('/register', redirectIfLoggedIn, function (req, res, next) {
   res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
+});
+
+router.get('/chatroom', requireLogin, function (req, res, next) {
+res.render('chatroom', {title: 'Chatroom',username: req.session.username});
+});
+
+router.post('/logout', requireLogin, function (req, res, next) {
+  req.session.destroy(function (err) {
+    if (err) {
+      console.error(err);
+      return res.redirect('/chatroom');
+    }
+    res.clearCookie('connect.sid');
+    return res.redirect('/');
+  });
 });
 
 
@@ -107,7 +120,7 @@ router.post('/login', async function (req, res, next) {
       req.session.loginError = 'Invalid email or password.';
       return res.redirect('/');
     }
-req.session.userId = existingUser.id;
+    req.session.userId = existingUser.id;
     req.session.username = existingUser.username;
     return res.redirect('/chatroom')
    }
@@ -164,6 +177,21 @@ function isValidPassword(value) {
       minSymbols: 1
     });
 }
+
+function requireLogin(req,res,next){
+  if(!req.session.userId){
+    return res.redirect('/');
+  }
+  next();
+}
+
+function redirectIfLoggedIn(req,res,next){
+  if(req.session.userId){
+    return res.redirect('/chatroom');
+  }
+  next();
+}
+
 
 
 
