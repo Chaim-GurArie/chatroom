@@ -119,7 +119,7 @@ credentialsCard.addEventListener('submit', async (event) => {
             }
             return;
         }
-        window.location.href = '/?registered=1';
+        window.location.href = '/';
     } catch (error) {
         console.error('Error:', error);
         showAlert('Server error, please try again later.');

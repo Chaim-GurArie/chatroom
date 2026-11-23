@@ -12,6 +12,10 @@
             <% if (registered) { %>
   <div class="alert alert-success">you are now registered</div>
 <% } %>
+
+<% if (error) { %>
+  <div class="alert alert-danger"><%= error %></div>
+<% } %>
             <h2 class="card-title text-center fw-bold mb-4">Login</h2>
 
             <form action="/login" method="POST">

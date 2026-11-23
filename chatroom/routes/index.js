@@ -1,14 +1,19 @@
 var express = require('express');
 const validator = require('validator');
-const bcrypt=require('bcrypt');
+const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const REGISTER_TIMEOUT = 30;
 var router = express.Router();
 
 /* GET home page. */
 router.get('/', function (req, res, next) {
+  const error = req.session.loginError;
+  delete req.session.loginError;
+
+  const registered = req.session.registerSuccess;
+  delete req.session.registerSuccess;
   //res.render('index', { title: 'Express' });
-  res.render('login', { title: 'Login', registered: req.query.registered === '1' });
+  res.render('login', { title: 'Login', registered, error });
 });
 
 router.get('/register', function (req, res, next) {
@@ -75,15 +80,41 @@ router.post('/register/credentials-card', async function (req, res, next) {
       email: email,
       username: username,
       userLastName: userLastName,
-      password: hashedPassword 
+      password: hashedPassword
     });
 
-    console.log('Created user ID:', newUser.id);
+   console.log('Created user ID:', newUser.id);
     res.clearCookie('registerData');
+    req.session.registerSuccess = true;
     return res.json({ ok: true });
   } catch (err) {
     console.error(err);
     return res.status(500).json({ message: 'Server error' });
+  }
+});
+
+router.post('/login', async function (req, res, next) {
+  const password = (req.body.password || '').trim();
+  const email = (req.body.email || '').trim().toLowerCase();
+   try {
+    const existingUser = await User.findOne({ where: { email } });
+    if (!existingUser) {
+      req.session.loginError = 'Invalid email or password.';
+      return res.redirect('/');
+    }
+    const isPasswordValid= await bcrypt.compare(password, existingUser.password);
+    if (!isPasswordValid) {
+      req.session.loginError = 'Invalid email or password.';
+      return res.redirect('/');
+    }
+req.session.userId = existingUser.id;
+    req.session.username = existingUser.username;
+    return res.redirect('/chatroom')
+   }
+   catch (err) {
+    console.error(err);
+    req.session.loginError = 'Server error, please try again.';
+    return res.redirect('/');
   }
 });
 
@@ -92,49 +123,48 @@ router.post('/register/credentials-card', async function (req, res, next) {
 
 
 
+function validatePersonalInfo({ email, username, userLastName }) {
 
-    function validatePersonalInfo({ email, username, userLastName }) {
+  if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
+    return { field: 'email', message: 'Invalid email address.' };
+  }
 
-      if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
-        return { field: 'email', message: 'Invalid email address.' };
-      }
+  if (!isValidEnglishName(username)) {
+    return { field: 'username', message: 'Invalid username.' };
+  }
+  if (!isValidEnglishName(userLastName)) {
+    return { field: 'userLastName', message: 'Invalid last name.' };
+  }
+  return null;
+}
 
-      if (!isValidEnglishName(username)) {
-        return { field: 'username', message: 'Invalid username.' };
-      }
-      if (!isValidEnglishName(userLastName)) {
-        return { field: 'userLastName', message: 'Invalid last name.' };
-      }
-      return null;
-    }
+function isValidEnglishName(value) {
+  return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
+}
 
-    function isValidEnglishName(value) {
-      return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
-    }
+function validatePassword({ password, confirmPassword }) {
+  if (!isValidPassword(password)) {
+    return { field: 'password', message: 'Invalid password.' };
+  }
+  if (!isValidPassword(confirmPassword)) {
+    return { field: 'confirmPassword', message: 'Invalid password.' };
+  }
+  if (password !== confirmPassword) {
+    return { field: 'confirmPassword', message: 'Passwords do not match.' };
+  }
+}
 
-    function validatePassword({ password, confirmPassword }) {
-      if (!isValidPassword(password)) {
-        return { field: 'password', message: 'Invalid password.' };
-      }
-      if (!isValidPassword(confirmPassword)) {
-        return { field: 'confirmPassword', message: 'Invalid password.' };
-      }
-      if (password !== confirmPassword) {
-        return { field: 'confirmPassword', message: 'Passwords do not match.' };
-      }
-    }
-
-    function isValidPassword(value) {
-      return validator.isLength(value, { min: 6, max: 32 }) &&
-        validator.isStrongPassword(value, {
-          minLength: 6,
-          minLowercase: 1,
-          minUppercase: 1,
-          minNumbers: 1,
-          minSymbols: 1
-        });
-    }
-
+function isValidPassword(value) {
+  return validator.isLength(value, { min: 6, max: 32 }) &&
+    validator.isStrongPassword(value, {
+      minLength: 6,
+      minLowercase: 1,
+      minUppercase: 1,
+      minNumbers: 1,
+      minSymbols: 1
+    });
+}
 
 
-    module.exports = router;
+
+module.exports = router;
