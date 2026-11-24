@@ -7,7 +7,7 @@ const REGISTER_TIMEOUT = 30;
 var router = express.Router();
 
 /* GET home page. */
-router.get('/', redirectIfLoggedIn,function (req, res, next) {
+router.get('/', redirectIfLoggedIn, function (req, res, next) {
   const error = req.session.loginError;
   delete req.session.loginError;
 
@@ -21,9 +21,9 @@ router.get('/register', redirectIfLoggedIn, function (req, res, next) {
 });
 
 router.get('/chatroom', requireLogin, function (req, res, next) {
-    const error = req.session.chatError;
+  const error = req.session.chatError;
   delete req.session.chatError;
-res.render('chatroom', {title: 'Chatroom',username: req.session.username,error});
+  res.render('chatroom', { title: 'Chatroom', username: req.session.username, userId: req.session.userId, error });
 });
 
 router.post('/logout', requireLogin, function (req, res, next) {
@@ -99,7 +99,7 @@ router.post('/register/credentials-card', async function (req, res, next) {
       password: hashedPassword
     });
 
-   console.log('Created user ID:', newUser.id);
+    console.log('Created user ID:', newUser.id);
     res.clearCookie('registerData');
     req.session.registerSuccess = true;
     return res.json({ ok: true });
@@ -113,21 +113,21 @@ router.post('/login', async function (req, res, next) {
   const password = (req.body.password || '').trim();
   const email = (req.body.email || '').trim().toLowerCase();
 
-  if(!password||!email){
+  if (!password || !email) {
     req.session.loginError = 'Email and password are required.';
-      return res.redirect('/');
+    return res.redirect('/');
   }
-  if(!validator.isLength(password, { min: 6, max: 32 }) ||!isValidEmail(email)){
-     req.session.loginError = 'Invalid email or password.';
-      return res.redirect('/');
+  if (!validator.isLength(password, { min: 6, max: 32 }) || !isValidEmail(email)) {
+    req.session.loginError = 'Invalid email or password.';
+    return res.redirect('/');
   }
-   try {
+  try {
     const existingUser = await User.findOne({ where: { email } });
     if (!existingUser) {
       req.session.loginError = 'Invalid email or password.';
       return res.redirect('/');
     }
-    const isPasswordValid= await bcrypt.compare(password, existingUser.password);
+    const isPasswordValid = await bcrypt.compare(password, existingUser.password);
     if (!isPasswordValid) {
       req.session.loginError = 'Invalid email or password.';
       return res.redirect('/');
@@ -135,8 +135,8 @@ router.post('/login', async function (req, res, next) {
     req.session.userId = existingUser.id;
     req.session.username = existingUser.username;
     return res.redirect('/chatroom')
-   }
-   catch (err) {
+  }
+  catch (err) {
     console.error(err);
     req.session.loginError = 'Server error, please try again.';
     return res.redirect('/');
@@ -144,24 +144,49 @@ router.post('/login', async function (req, res, next) {
 });
 
 
-router.post('/messages', requireLogin,async function (req, res, next) {
-  const content=(req.body.content || '').trim();
-  if(content.length>500||!content){
-    req.session.chatError='Message must be 1-500 characters.';
+router.post('/messages', requireLogin, async function (req, res, next) {
+  const content = (req.body.content || '').trim();
+  if (content.length > 500 || !content) {
+    req.session.chatError = 'Message must be 1-500 characters.';
     return res.redirect('/chatroom')
   }
   try {
-        await Message.create({
-            content: content,
-            UserId: req.session.userId
-        });
-        
-    } catch (err) {
-        console.error(err);
-        req.session.chatError='Server error, please try again.';
-        return res.redirect('/chatroom')
-    }
+    await Message.create({
+      content: content,
+      UserId: req.session.userId
+    });
+
+  } catch (err) {
+    console.error(err);
+    req.session.chatError = 'Server error, please try again.';
+    return res.redirect('/chatroom')
+  }
   return res.redirect('/chatroom')
+});
+
+router.post('/messages/:id/delete', requireLogin, async function (req, res, next) {
+
+  try {
+    const message = await Message.findByPk(req.params.id);
+    if (!message) {
+      req.session.chatError = 'Message not found.';
+      return res.redirect('/chatroom');
+    }
+
+    if (message.UserId !== req.session.userId) {
+      req.session.chatError = 'You are not allowed to delete this message.';
+      return res.redirect('/chatroom');
+    }
+
+    await message.destroy();
+
+  } catch (err) {
+    console.error(err);
+    req.session.chatError = 'Server error, please try again.';
+    return res.redirect('/chatroom')
+  }
+  return res.redirect('/chatroom');
+
 });
 
 
@@ -212,15 +237,15 @@ function isValidEmail(value) {
   return validator.isEmail(value) && validator.isLength(value, { max: 32 });
 }
 
-function requireLogin(req,res,next){
-  if(!req.session.userId){
+function requireLogin(req, res, next) {
+  if (!req.session.userId) {
     return res.redirect('/');
   }
   next();
 }
 
-function redirectIfLoggedIn(req,res,next){
-  if(req.session.userId){
+function redirectIfLoggedIn(req, res, next) {
+  if (req.session.userId) {
     return res.redirect('/chatroom');
   }
   next();
