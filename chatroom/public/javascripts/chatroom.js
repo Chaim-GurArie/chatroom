@@ -37,6 +37,11 @@ function createMessageElement(msg) {
     const timestamp = document.createElement('small');
     timestamp.className = 'text-muted';
     timestamp.textContent = new Date(msg.createdAt).toLocaleString();
+
+    const content = document.createElement('div');
+    content.textContent = msg.content;
+
+
     header.appendChild(sender);
     header.appendChild(timestamp);
     if (userId === msg.UserId) {
@@ -48,11 +53,16 @@ function createMessageElement(msg) {
 
         deleteMsg.addEventListener('click', () => openDeleteModal(msg));
 
-        header.appendChild(deleteMsg);
-    }
+        const editMsg = document.createElement('button');
+        editMsg.type = 'button';
+        editMsg.className = 'btn btn-sm btn-outline-secondary';
+        editMsg.textContent = 'edit';
+        editMsg.addEventListener('click', () => startEdit(msg, content));
 
-    const content = document.createElement('div');
-    content.textContent = msg.content;
+        header.appendChild(deleteMsg);
+        header.appendChild(editMsg);
+
+    }
 
     wrapper.appendChild(header);
     wrapper.appendChild(content);
@@ -63,18 +73,71 @@ function createMessageElement(msg) {
 loadMessages()
 
 
-function openDeleteModal(msg){
-   const deleteMessageContent=document.getElementById('deleteMessageContent');
-   deleteMessageContent.textContent ='the message:';
+function openDeleteModal(msg) {
+    const deleteMessageContent = document.getElementById('deleteMessageContent');
+    deleteMessageContent.textContent = 'the message:';
 
-   const boldContent = document.createElement('strong');
-  boldContent.textContent = msg.content;
-  deleteMessageContent.appendChild(boldContent);
+    const boldContent = document.createElement('strong');
+    boldContent.textContent = msg.content;
+    deleteMessageContent.appendChild(boldContent);
 
-   const deleteForm = document.getElementById('deleteForm');
-   deleteForm.action = `/messages/${msg.id}/delete`;
+    const deleteForm = document.getElementById('deleteForm');
+    deleteForm.action = `/messages/${msg.id}/delete`;
 
-   const deleteModalEl = document.getElementById('deleteModal');
-  bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
+    const deleteModalEl = document.getElementById('deleteModal');
+    bootstrap.Modal.getOrCreateInstance(deleteModalEl).show();
 
 };
+
+function startEdit(msg, content) {
+    const edit = document.createElement('input');
+    edit.type = "text";
+    edit.value = content.textContent;
+    edit.maxLength = "500"
+
+    const saveBtn = document.createElement('button');
+    saveBtn.type = 'button';
+    saveBtn.className = 'btn btn-sm btn-outline-danger';
+    saveBtn.textContent = 'save';
+
+     saveBtn.addEventListener('click', () => saveEdit(msg,edit.value.trim()));
+
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'btn btn-sm btn-outline-secondary';
+    cancelBtn.textContent = 'Cancel';
+    cancelBtn.addEventListener('click', () => loadMessages());
+
+    content.textContent = '';
+    content.appendChild(edit);
+    content.appendChild(cancelBtn);
+    content.appendChild(saveBtn);
+
+}
+
+async function saveEdit(msg, newContent) {
+    try {
+        const response = await fetch(`/api/messages/${msg.id}`, {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ content: newContent })
+        });
+
+        if (response.status === 401) {
+            window.location.href = '/';
+            return;
+        }
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            alert(errorData.message || 'Failed to update message');
+            return;
+        }
+
+        await loadMessages();
+    } catch (err) {
+        console.error('Failed to save edit:', err);
+    }
+}
