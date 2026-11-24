@@ -2,6 +2,7 @@ var express = require('express');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
+const Message = require('../models/Message');
 const REGISTER_TIMEOUT = 30;
 var router = express.Router();
 
@@ -20,7 +21,9 @@ router.get('/register', redirectIfLoggedIn, function (req, res, next) {
 });
 
 router.get('/chatroom', requireLogin, function (req, res, next) {
-res.render('chatroom', {title: 'Chatroom',username: req.session.username});
+    const error = req.session.chatError;
+  delete req.session.chatError;
+res.render('chatroom', {title: 'Chatroom',username: req.session.username,error});
 });
 
 router.post('/logout', requireLogin, function (req, res, next) {
@@ -141,7 +144,25 @@ router.post('/login', async function (req, res, next) {
 });
 
 
-
+router.post('/messages', requireLogin,async function (req, res, next) {
+  const content=(req.body.content || '').trim();
+  if(content.length>500||!content){
+    req.session.chatError='Message must be 1-500 characters.';
+    return res.redirect('/chatroom')
+  }
+  try {
+        await Message.create({
+            content: content,
+            UserId: req.session.userId
+        });
+        
+    } catch (err) {
+        console.error(err);
+        req.session.chatError='Server error, please try again.';
+        return res.redirect('/chatroom')
+    }
+  return res.redirect('/chatroom')
+});
 
 
 
