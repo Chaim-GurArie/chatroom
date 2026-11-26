@@ -1,5 +1,7 @@
 const container = document.getElementById('messagesContainer');
 const userId = Number(document.body.dataset.userId);
+const POLLING = 10;
+let isEditing = false;
 
 
 async function loadMessages() {
@@ -38,6 +40,14 @@ function createMessageElement(msg) {
     timestamp.className = 'text-muted';
     timestamp.textContent = new Date(msg.createdAt).toLocaleString();
 
+    if (msg.updatedAt !== msg.createdAt) {
+        const editedSpan = document.createElement('small');
+        editedSpan.classList.add('text-muted', 'fst-italic', 'ms-1');
+        editedSpan.textContent = '(edited)';
+        editedSpan.title = new Date(msg.updatedAt).toLocaleString();
+        timestamp.appendChild(editedSpan);
+    }
+
     const content = document.createElement('div');
     content.textContent = msg.content;
 
@@ -70,6 +80,14 @@ function createMessageElement(msg) {
     return wrapper;
 }
 
+const intervalId = setInterval(() => {
+    if (!isEditing) {
+        loadMessages()
+    }
+}, POLLING * 1000);
+
+
+
 loadMessages()
 
 
@@ -90,6 +108,7 @@ function openDeleteModal(msg) {
 };
 
 function startEdit(msg, content) {
+    isEditing = true;
     const edit = document.createElement('input');
     edit.type = "text";
     edit.value = content.textContent;
@@ -100,13 +119,13 @@ function startEdit(msg, content) {
     saveBtn.className = 'btn btn-sm btn-outline-danger';
     saveBtn.textContent = 'save';
 
-     saveBtn.addEventListener('click', () => saveEdit(msg,edit.value.trim()));
+    saveBtn.addEventListener('click', () => saveEdit(msg, edit.value.trim()));
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn btn-sm btn-outline-secondary';
     cancelBtn.textContent = 'Cancel';
-    cancelBtn.addEventListener('click', () => loadMessages());
+    cancelBtn.addEventListener('click', () => { isEditing = false; loadMessages(); });
 
     content.textContent = '';
     content.appendChild(edit);
@@ -136,6 +155,8 @@ async function saveEdit(msg, newContent) {
             return;
         }
 
+
+        isEditing = false;
         await loadMessages();
     } catch (err) {
         console.error('Failed to save edit:', err);
