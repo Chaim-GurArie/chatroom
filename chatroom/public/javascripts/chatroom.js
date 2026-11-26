@@ -28,12 +28,21 @@ async function loadMessages() {
 
 function createMessageElement(msg) {
     const wrapper = document.createElement('div');
-    wrapper.className = 'mb-2 p-2 border rounded bg-white';
+    const isMyMessage = userId === msg.UserId;
+
+    wrapper.className = `bubble mb-2 p-2 d-flex gap-2 border rounded ${isMyMessage
+        ? 'bubble-left bg-primary-subtle me-auto ms-2'
+        : 'bubble-right bg-white ms-auto me-2'
+        }`;
+
+    const mainColumn = document.createElement('div');
+    mainColumn.className = 'flex-grow-1';
+
 
     const header = document.createElement('div');
-    header.className = 'd-flex justify-content-between align-items-center mb-1';
+    header.className = 'd-flex gap-3 justify-content-between align-items-center mb-1';
 
-    const sender = document.createElement('strong');
+    const sender = document.createElement('div');
     sender.textContent = msg.User?.username ?? 'Unknown';
 
     const timestamp = document.createElement('small');
@@ -48,34 +57,47 @@ function createMessageElement(msg) {
         timestamp.appendChild(editedSpan);
     }
 
-    const content = document.createElement('div');
+    const content = document.createElement('strong');
+    content.className = 'input-group input-group-sm';
     content.textContent = msg.content;
 
 
     header.appendChild(sender);
     header.appendChild(timestamp);
+
+    const actions = document.createElement('div');
+    actions.className = 'd-flex flex-column gap-1';
     if (userId === msg.UserId) {
 
         const deleteMsg = document.createElement('button');
         deleteMsg.type = 'button';
         deleteMsg.className = 'btn btn-sm btn-outline-danger';
-        deleteMsg.textContent = 'Delete';
+        deleteMsg.title = 'Delete';
 
+        const deleteIcon = document.createElement('i');
+        deleteIcon.className = 'bi bi-trash';
+        deleteMsg.appendChild(deleteIcon);
         deleteMsg.addEventListener('click', () => openDeleteModal(msg));
 
         const editMsg = document.createElement('button');
         editMsg.type = 'button';
         editMsg.className = 'btn btn-sm btn-outline-secondary';
-        editMsg.textContent = 'edit';
+        const editIcon = document.createElement('i');
+        editIcon.className = 'bi bi-pencil';
+        editMsg.appendChild(editIcon);
         editMsg.addEventListener('click', () => startEdit(msg, content));
 
-        header.appendChild(deleteMsg);
-        header.appendChild(editMsg);
+
+        actions.appendChild(deleteMsg);
+        actions.appendChild(editMsg);
+
 
     }
+    mainColumn.appendChild(header);
+    mainColumn.appendChild(content);
+    wrapper.appendChild(mainColumn);
+    wrapper.appendChild(actions);
 
-    wrapper.appendChild(header);
-    wrapper.appendChild(content);
 
     return wrapper;
 }
@@ -110,28 +132,36 @@ function openDeleteModal(msg) {
 function startEdit(msg, content) {
     isEditing = true;
     const edit = document.createElement('input');
+    edit.className = 'form-control border-secondary';
     edit.type = "text";
     edit.value = content.textContent;
     edit.maxLength = "500"
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
-    saveBtn.className = 'btn btn-sm btn-outline-danger';
-    saveBtn.textContent = 'save';
+    saveBtn.className = 'btn btn-sm btn-outline-success';
+
+
+    const saveIcon = document.createElement('i');
+    saveIcon.className = 'bi bi-check-lg';
+    saveBtn.appendChild(saveIcon);
 
     saveBtn.addEventListener('click', () => saveEdit(msg, edit.value.trim()));
 
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn btn-sm btn-outline-secondary';
-    cancelBtn.textContent = 'Cancel';
+
+    const cancelIcon = document.createElement('i');
+    cancelIcon.className = 'bi bi-x-lg';
+    cancelBtn.appendChild(cancelIcon);
     cancelBtn.addEventListener('click', () => { isEditing = false; loadMessages(); });
 
     content.textContent = '';
     content.appendChild(edit);
     content.appendChild(cancelBtn);
     content.appendChild(saveBtn);
-
+    edit.focus();
 }
 
 async function saveEdit(msg, newContent) {
