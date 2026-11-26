@@ -2,6 +2,7 @@ const container = document.getElementById('messagesContainer');
 const userId = Number(document.body.dataset.userId);
 const POLLING = 10;
 let isEditing = false;
+let lastSnapShot = '';
 
 
 async function loadMessages() {
@@ -14,13 +15,26 @@ async function loadMessages() {
         }
 
         const data = await response.json();
+        const currentSnapShot = JSON.stringify(data);
+        if (currentSnapShot === lastSnapShot) {
+            return;
+        }
+        lastSnapShot = currentSnapShot;
+        const wasAtBottom =
+            container.scrollHeight - (container.scrollTop + container.clientHeight) < 50;
+        const previousScrollTop = container.scrollTop;
         container.textContent = '';
 
         data.messages.forEach(msg => {
             container.appendChild(createMessageElement(msg));
         });
 
-        container.scrollTop = container.scrollHeight;
+        if (wasAtBottom) {
+            container.scrollTop = container.scrollHeight;
+        } else {
+            container.scrollTop = previousScrollTop;
+        }
+
     } catch (err) {
         console.error('Failed to load messages:', err);
     }
@@ -155,7 +169,7 @@ function startEdit(msg, content) {
     const cancelIcon = document.createElement('i');
     cancelIcon.className = 'bi bi-x-lg';
     cancelBtn.appendChild(cancelIcon);
-    cancelBtn.addEventListener('click', () => { isEditing = false; loadMessages(); });
+    cancelBtn.addEventListener('click', () => { isEditing = false; lastSnapShot = ''; loadMessages(); });
 
     content.textContent = '';
     content.appendChild(edit);
