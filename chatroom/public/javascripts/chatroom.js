@@ -1,8 +1,28 @@
 const container = document.getElementById('messagesContainer');
+const searchForm = document.getElementById('searchForm');
+const inputForm = document.getElementById('inputForm');
+const searchBtn = document.getElementById('searchBtn');
+
+const cancelSearch = document.getElementById('cancelSearch');
+const contentToSearch = document.getElementById('contentToSearch');
+const searchContentBtn = document.getElementById('searchContentBtn');
+
+const found = document.getElementById('found');
+const Results = document.getElementById('Results');
+
+const up = document.getElementById('up');
+const down = document.getElementById('down');
+
+
+
+
 const userId = Number(document.body.dataset.userId);
 const POLLING = 10;
 let isEditing = false;
+let isSearching = false;
 let lastSnapShot = '';
+let searchResults = [];
+let currentSearchIndex = -1;
 
 
 async function loadMessages() {
@@ -48,6 +68,7 @@ function createMessageElement(msg) {
         ? 'bubble-left bg-primary-subtle me-auto ms-2'
         : 'bubble-right bg-white ms-auto me-2'
         }`;
+    wrapper.dataset.id = msg.id;
 
     const mainColumn = document.createElement('div');
     mainColumn.className = 'flex-grow-1';
@@ -72,9 +93,8 @@ function createMessageElement(msg) {
     }
 
     const content = document.createElement('strong');
-    content.className = 'input-group input-group-sm';
+    content.className = 'msg-content ';
     content.textContent = msg.content;
-
 
     header.appendChild(sender);
     header.appendChild(timestamp);
@@ -117,7 +137,7 @@ function createMessageElement(msg) {
 }
 
 const intervalId = setInterval(() => {
-    if (!isEditing) {
+    if (!isEditing && !isSearching) {
         loadMessages()
     }
 }, POLLING * 1000);
@@ -170,7 +190,7 @@ function startEdit(msg, content) {
     cancelIcon.className = 'bi bi-x-lg';
     cancelBtn.appendChild(cancelIcon);
     cancelBtn.addEventListener('click', () => { isEditing = false; lastSnapShot = ''; loadMessages(); });
-
+    content.classList.add("input-group", "input-group-sm");
     content.textContent = '';
     content.appendChild(edit);
     content.appendChild(cancelBtn);
@@ -206,3 +226,133 @@ async function saveEdit(msg, newContent) {
         console.error('Failed to save edit:', err);
     }
 }
+
+
+
+searchBtn.addEventListener('click', () => { isSearching = true; toggleForm(inputForm, searchForm); });
+
+function toggleForm(elementToHide, elementToShow) {
+    elementToHide.classList.add('d-none');
+    elementToShow.classList.remove('d-none');
+}
+
+searchForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    searchContent();
+});
+
+async function searchContent() {
+    clearHighlights();
+    const query = contentToSearch.value.trim();
+    if (!query) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/messages/search?q=${encodeURIComponent(query)}`);
+        if (!response.ok) {
+            if (response.status === 401) return window.location.href = '/';
+
+            return console.error(response.status);
+        }
+
+        const data = await response.json();
+        const messageIds = data.messages.map(msg => msg.id);
+        console.log(messageIds);
+
+        searchResults = messageIds
+            .map((id) => container.querySelector(`[data-id="${id}"]`))
+            .filter(Boolean);
+
+        searchResults.forEach((bubble) => {
+            highlightMatch(bubble, query);
+        });
+
+        console.log(searchResults.length);
+        found.classList.remove('d-none');
+        if (!searchResults.length) {
+            Results.textContent = "No messages found";
+        }
+        else {
+            Results.textContent = `${searchResults.length} found`;
+        }
+        currentSearchIndex = searchResults.length - 1;
+        foundContent();
+
+    } catch (err) {
+        console.error('Failed to load messages:', err);
+    }
+}
+
+
+up.addEventListener('click', () => { goNext(); foundContent(); });
+down.addEventListener('click', () => { goPrev(); foundContent(); });
+function foundContent() {
+    if (searchResults.length === 0) return;
+
+    searchResults.forEach((bubble) => {
+        bubble.classList.remove('border-warning', 'border-3');
+    });
+
+    const currentBubble = searchResults[currentSearchIndex];
+    currentBubble.classList.add('border-warning', 'border-3');
+    currentBubble.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+}
+
+function goPrev() {
+    return searchResults.length - 1 > currentSearchIndex ? currentSearchIndex++ : currentSearchIndex;
+}
+
+function goNext() {
+    return currentSearchIndex > 0 ? currentSearchIndex-- : currentSearchIndex;
+}
+
+function closeSearch() {
+    clearHighlights();
+    isSearching = false;
+    contentToSearch.value = '';
+    toggleForm(searchForm, inputForm);
+
+    searchResults = [];
+    currentSearchIndex = -1;
+    found.classList.add('d-none');
+    lastSnapShot = '';
+    loadMessages();
+}
+
+cancelSearch.addEventListener('click', closeSearch);
+
+function highlightMatch(bubble, query) {
+    const contentEl = bubble.querySelector('.msg-content');
+    if (!contentEl) return;
+
+    const originalText = contentEl.textContent;
+    const matchIndex = originalText.toLowerCase().indexOf(query.toLowerCase());
+    if (matchIndex === -1) return;
+    const before = originalText.slice(0, matchIndex);
+    const match = originalText.slice(matchIndex, matchIndex + query.length);
+    const after = originalText.slice(matchIndex + query.length);
+
+    contentEl.textContent = '';
+
+    contentEl.appendChild(document.createTextNode(before));
+
+    const markEl = document.createElement('mark');
+    markEl.textContent = match;
+    contentEl.appendChild(markEl);
+
+    contentEl.appendChild(document.createTextNode(after));
+}
+
+function clearHighlights() {
+    searchResults.forEach((bubble) => {
+        bubble.classList.remove('border-warning', 'border-3');
+        const contentEl = bubble.querySelector('.msg-content');
+        if (contentEl) {
+            contentEl.textContent = contentEl.textContent;
+        }
+    });
+}
+
+
