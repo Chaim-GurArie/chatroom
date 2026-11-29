@@ -1,16 +1,17 @@
+require('dotenv').config();
 var createError = require('http-errors');
 var express = require('express');
 var path = require('path');
 var cookieParser = require('cookie-parser');
 var logger = require('morgan');
-//-----------------------------------
+
 const session=require('express-session')
 
 var indexRouter = require('./routes/index');
-var usersRouter = require('./routes/users');
 var apiRouter = require('./routes/api');
 
-//--------------------------------
+
+
 const sequelize = require('./models');
 
 require('./models/User');
@@ -22,7 +23,6 @@ sequelize.authenticate()
   .then(() => console.log('Tables synced'))
   .catch(err => console.error('DB error:', err.message));
 
-//---------------------------------
 var app = express();
 
 // view engine setup
@@ -33,9 +33,9 @@ app.use(logger('dev'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
-//-------------------------------
+
 app.use(session({
-  secret: 'REMOVED',
+  secret: process.env.SESSION_SECRET,
   resave: false,
   saveUninitialized: false,
   cookie: {
@@ -43,11 +43,10 @@ app.use(session({
     maxAge: 1000 * 60 * 60 * 24 
   }
 }));
-//-------------------------------
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/', indexRouter);
-app.use('/users', usersRouter);
 app.use('/api', apiRouter);
 
 // catch 404 and forward to error handler

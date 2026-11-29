@@ -53,7 +53,7 @@ router.post('/register/personal-info-card', async function (req, res, next) {
     if (existingUser) {
       return res.status(409).json({
         field: 'email',
-        message: 'This email is already registered.'
+        message: 'this email is already in use, please choose another one'
       });
     }
 
@@ -88,7 +88,7 @@ router.post('/register/credentials-card', async function (req, res, next) {
     if (existingUser) {
       return res.status(409).json({
         field: 'email',
-        message: 'This email is already registered.'
+        message: 'this email is already in use, please choose another one'
       });
     }
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -99,7 +99,6 @@ router.post('/register/credentials-card', async function (req, res, next) {
       password: hashedPassword
     });
 
-    console.log('Created user ID:', newUser.id);
     res.clearCookie('registerData');
     req.session.registerSuccess = true;
     return res.json({ ok: true });

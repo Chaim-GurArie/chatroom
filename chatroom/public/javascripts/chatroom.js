@@ -222,7 +222,6 @@ async function saveEdit(msg, newContent) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            //alert(errorData.message || 'Failed to update message');
             showError(errorData.message || 'Failed to update message', true);
             return;
         }
@@ -267,7 +266,7 @@ async function searchContent() {
 
         const data = await response.json();
         const messageIds = data.messages.map(msg => msg.id);
-        console.log(messageIds);
+
 
         searchResults = messageIds
             .map((id) => container.querySelector(`[data-id="${id}"]`))
@@ -277,7 +276,6 @@ async function searchContent() {
             highlightMatch(bubble, query);
         });
 
-        console.log(searchResults.length);
         found.classList.remove('d-none');
         if (!searchResults.length) {
             Results.textContent = "No messages found";
