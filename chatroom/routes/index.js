@@ -131,9 +131,13 @@ router.post('/login', async function (req, res, next) {
       req.session.loginError = 'Invalid email or password.';
       return res.redirect('/');
     }
-    req.session.userId = existingUser.id;
-    req.session.username = existingUser.username;
-    return res.redirect('/chatroom')
+    req.session.regenerate((err) => {
+      if (err) return next(err);
+
+      req.session.userId = existingUser.id;
+      req.session.username = existingUser.username;
+      return res.redirect('/chatroom');
+    });
   }
   catch (err) {
     console.error(err);
