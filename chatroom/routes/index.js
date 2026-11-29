@@ -3,12 +3,12 @@ const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Message = require('../models/Message');
-const  { validatePersonalInfo, validatePassword, isValidEmail}=require('../utils/validators');
-const  { requireLogin, redirectIfLoggedIn}=require('../middleware/auth');
+const { validatePersonalInfo, validatePassword, isValidEmail } = require('../utils/validators');
+const { requireLogin, redirectIfLoggedIn } = require('../middleware/auth');
 const REGISTER_TIMEOUT = 30;
-const EMAIL_IN_USE_MSG='this email is already in use, please choose another one';
+const EMAIL_IN_USE_MSG = 'this email is already in use, please choose another one';
 const router = express.Router();
-const MAX_MESSAGE_LENGTH=500;
+const MAX_MESSAGE_LENGTH = 500;
 
 /* GET home page. */
 router.get('/', redirectIfLoggedIn, function (req, res, next) {
@@ -108,9 +108,11 @@ router.post('/register/credentials-card', async function (req, res, next) {
     return res.json({ ok: true });
   } catch (err) {
     if (err.name === 'SequelizeUniqueConstraintError') {
-    return res.status(409).json({ field: 'email',
-      message:EMAIL_IN_USE_MSG }); 
-  }
+      return res.status(409).json({
+        field: 'email',
+        message: EMAIL_IN_USE_MSG
+      });
+    }
     console.error(err);
     return res.status(500).json({ message: 'Server error' });
   }
