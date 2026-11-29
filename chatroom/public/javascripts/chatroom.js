@@ -13,16 +13,20 @@ const Results = document.getElementById('Results');
 const up = document.getElementById('up');
 const down = document.getElementById('down');
 
+const errorAlert = document.getElementById('errorAlert');
+
 
 
 
 const userId = Number(document.body.dataset.userId);
 const POLLING = 10;
+const ERROR_TIMEOUT = 5;
 let isEditing = false;
 let isSearching = false;
 let lastSnapShot = '';
 let searchResults = [];
 let currentSearchIndex = -1;
+let hasClientError = false;
 
 
 async function loadMessages() {
@@ -30,10 +34,12 @@ async function loadMessages() {
         const response = await fetch('/api/messages');
         if (!response.ok) {
             if (response.status === 401) return window.location.href = '/';
-
+            showError('Something went wrong on our side. Please try again in a moment.');
             return console.error(response.status);
         }
-
+        if (hasClientError) {
+            hideError();
+        }
         const data = await response.json();
         const currentSnapShot = JSON.stringify(data);
         if (currentSnapShot === lastSnapShot) {
@@ -56,6 +62,7 @@ async function loadMessages() {
         }
 
     } catch (err) {
+        showError('Connection lost. Trying to reconnect...');
         console.error('Failed to load messages:', err);
     }
 }
@@ -215,7 +222,8 @@ async function saveEdit(msg, newContent) {
 
         if (!response.ok) {
             const errorData = await response.json();
-            alert(errorData.message || 'Failed to update message');
+            //alert(errorData.message || 'Failed to update message');
+            showError(errorData.message || 'Failed to update message', true);
             return;
         }
 
@@ -223,6 +231,7 @@ async function saveEdit(msg, newContent) {
         isEditing = false;
         await loadMessages();
     } catch (err) {
+        showError('Connection lost. Trying to reconnect...');
         console.error('Failed to save edit:', err);
     }
 }
@@ -252,7 +261,7 @@ async function searchContent() {
         const response = await fetch(`/api/messages/search?q=${encodeURIComponent(query)}`);
         if (!response.ok) {
             if (response.status === 401) return window.location.href = '/';
-
+            showError('Something went wrong on our side. Please try again in a moment.');
             return console.error(response.status);
         }
 
@@ -280,6 +289,7 @@ async function searchContent() {
         foundContent();
 
     } catch (err) {
+        showError('Connection lost. Trying to reconnect...');
         console.error('Failed to load messages:', err);
     }
 }
@@ -355,4 +365,28 @@ function clearHighlights() {
     });
 }
 
+function showError(text, autoHide) {
+    errorAlert.textContent = text;
+    errorAlert.classList.remove('d-none');
+    hasClientError = true;
+    if (autoHide) {
+        setTimeout(hideError
+            , ERROR_TIMEOUT * 1000);
+    }
+}
 
+function hideError() {
+    errorAlert.textContent = "";
+    errorAlert.classList.add('d-none');
+    hasClientError = false;
+}
+
+
+function checkError() {
+    if (!errorAlert.classList.contains('d-none')) {
+        setTimeout(hideError
+            , ERROR_TIMEOUT * 1000);
+    }
+}
+
+checkError() 
