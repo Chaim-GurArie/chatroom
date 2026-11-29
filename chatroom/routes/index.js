@@ -1,11 +1,14 @@
-var express = require('express');
+const express = require('express');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Message = require('../models/Message');
+const  { validatePersonalInfo, validatePassword, isValidEmail}=require('../utils/validators');
+const  { requireLogin, redirectIfLoggedIn}=require('../middleware/auth');
 const REGISTER_TIMEOUT = 30;
 const EMAIL_IN_USE_MSG='this email is already in use, please choose another one';
-var router = express.Router();
+const router = express.Router();
+const MAX_MESSAGE_LENGTH=500;
 
 /* GET home page. */
 router.get('/', redirectIfLoggedIn, function (req, res, next) {
@@ -154,7 +157,7 @@ router.post('/login', async function (req, res, next) {
 
 router.post('/messages', requireLogin, async function (req, res, next) {
   const content = (req.body.content || '').trim();
-  if (content.length > 500 || !content) {
+  if (content.length > MAX_MESSAGE_LENGTH || !content) {
     req.session.chatError = 'Message must be 1-500 characters.';
     return res.redirect('/chatroom')
   }
@@ -199,65 +202,6 @@ router.post('/messages/:id/delete', requireLogin, async function (req, res, next
 
 
 
-function validatePersonalInfo({ email, username, userLastName }) {
-
-  if (!validator.isEmail(email) || !validator.isLength(email, { max: 32 })) {
-    return { field: 'email', message: 'Invalid email address.' };
-  }
-
-  if (!isValidEnglishName(username)) {
-    return { field: 'username', message: 'Invalid username.' };
-  }
-  if (!isValidEnglishName(userLastName)) {
-    return { field: 'userLastName', message: 'Invalid last name.' };
-  }
-  return null;
-}
-
-function isValidEnglishName(value) {
-  return validator.isAlpha(value, 'en-US') && validator.isLength(value, { min: 3, max: 32 });
-}
-
-function validatePassword({ password, confirmPassword }) {
-  if (!isValidPassword(password)) {
-    return { field: 'password', message: 'Invalid password.' };
-  }
-  if (!isValidPassword(confirmPassword)) {
-    return { field: 'confirmPassword', message: 'Invalid password.' };
-  }
-  if (password !== confirmPassword) {
-    return { field: 'confirmPassword', message: 'Passwords do not match.' };
-  }
-}
-
-function isValidPassword(value) {
-  return validator.isLength(value, { min: 6, max: 32 }) &&
-    validator.isStrongPassword(value, {
-      minLength: 6,
-      minLowercase: 1,
-      minUppercase: 1,
-      minNumbers: 1,
-      minSymbols: 1
-    });
-}
-
-function isValidEmail(value) {
-  return validator.isEmail(value) && validator.isLength(value, { max: 32 });
-}
-
-function requireLogin(req, res, next) {
-  if (!req.session.userId) {
-    return res.redirect('/');
-  }
-  next();
-}
-
-function redirectIfLoggedIn(req, res, next) {
-  if (req.session.userId) {
-    return res.redirect('/chatroom');
-  }
-  next();
-}
 
 
 

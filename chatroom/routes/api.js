@@ -1,8 +1,9 @@
-var express = require('express');
-var router = express.Router();
+const express = require('express');
+const router = express.Router();
 const Message = require('../models/Message');
 const User = require('../models/User');
 const { Op } = require('sequelize');
+const MAX_MESSAGE_LENGTH = 500;
 
 router.use(requireApiLogin);
 
@@ -29,7 +30,7 @@ router.post('/messages', async function (req, res, next) {
     if (!content) {
         return res.status(400).json({ message: 'Message content cannot be empty.' });
     }
-    if (content.length > 500) {
+    if (content.length > MAX_MESSAGE_LENGTH) {
         return res.status(400).json({ message: 'Message is too long (max 500 characters).' });
     }
     try {
@@ -58,7 +59,7 @@ router.put('/messages/:id', async function (req, res, next) {
     if (!content) {
         return res.status(400).json({ message: 'Message content cannot be empty.' });
     }
-    if (content.length > 500) {
+    if (content.length > MAX_MESSAGE_LENGTH) {
         return res.status(400).json({ message: 'Message is too long (max 500 characters).' });
     }
 
