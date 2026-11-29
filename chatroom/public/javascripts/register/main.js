@@ -1,3 +1,5 @@
+import { sendCredentials, sendPersonalInfo } from './api.js';
+
 const personalInfoCard = document.getElementById('personalInfoCard');
 const credentialsCard = document.getElementById('credentialsCard');
 const prevStepBtn = document.getElementById('prevStepBtn');
@@ -32,17 +34,7 @@ personalInfoCard.addEventListener('submit', async (event) => {
     }
 
     try {
-        const response = await fetch('/register/personal-info-card', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                email: emailInput.value,
-                username: usernameInput.value,
-                userLastName: userLastNameInput.value
-            })
-        });
+        const response = await sendPersonalInfo({email:emailInput.value,username:usernameInput.value,userLastName:userLastNameInput.value});
         const data = await response.json();
 
         if (!response.ok) {
@@ -55,9 +47,6 @@ personalInfoCard.addEventListener('submit', async (event) => {
             }
             return;
         }
-
-
-
         credentialsCardTitle.textContent = "Welcome, " + usernameInput.value + " " + userLastNameInput.value;
         toggleCards(personalInfoCard, credentialsCard);
         registerErrorAlert.classList.add('d-none');
@@ -80,16 +69,7 @@ credentialsCard.addEventListener('submit', async (event) => {
         return;
     }
     try {
-        const response = await fetch('/register/credentials-card', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                password: passwordInput.value,
-                confirmPassword: confirmPasswordInput.value
-            })
-        });
+        const response = await sendCredentials({password:passwordInput.value,confirmPassword:confirmPasswordInput.value});
         const data = await response.json();
 
         if (!response.ok) {
