@@ -5,7 +5,8 @@ const path = require('path');
 const cookieParser = require('cookie-parser');
 const logger = require('morgan');
 
-const session=require('express-session')
+const session=require('express-session');
+const SequelizeStore = require('connect-session-sequelize')(session.Store);
 
 const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
@@ -17,6 +18,7 @@ const sequelize = require('./models');
 
 require('./models/User');
 require('./models/Message');
+const sessionStore=new SequelizeStore({db:sequelize});
 
 sequelize.authenticate()
   .then(() => console.log('DB connected'))
@@ -25,6 +27,7 @@ sequelize.authenticate()
   .catch(err => console.error('DB error:', err.message));
 
 const app = express();
+app.set('trust proxy', 1);
 
 // view engine setup
 app.set('views', path.join(__dirname, 'views'));
@@ -37,11 +40,13 @@ app.use(cookieParser());
 
 app.use(session({
   secret: process.env.SESSION_SECRET,
+  store:sessionStore,
   resave: false,
   saveUninitialized: false,
   cookie: {
     httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 
+    maxAge: 1000 * 60 * 60 * 24,
+    secure:process.env.NODE_ENV==='production'
   }
 }));
 
