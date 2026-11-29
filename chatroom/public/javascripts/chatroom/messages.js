@@ -1,3 +1,8 @@
+/**
+ * @file Rendering and editing of chat messages.
+ * @module chatroom/messages
+ */
+
 import { state } from './state.js';
 import { updateMessage, fetchMessages } from './api.js';
 import { showError, hideError, hasError } from './errors.js';
@@ -6,6 +11,19 @@ const container = document.getElementById('messagesContainer');
 
 const userId = Number(document.body.dataset.userId);
 
+/**
+ * Builds the DOM element (bubble) for one message.
+ * Own messages get edit and delete buttons. All content is set with textContent (XSS-safe).
+ *
+ * @param {Object} msg - Message from the API.
+ * @param {number} msg.id
+ * @param {string} msg.content
+ * @param {number} msg.UserId - Author id.
+ * @param {{username: string}} [msg.User] - Author details.
+ * @param {string} msg.createdAt
+ * @param {string} msg.updatedAt
+ * @returns {HTMLElement}
+ */
 function createMessageElement(msg) {
     const wrapper = document.createElement('div');
     const isMyMessage = userId === msg.UserId;
@@ -82,6 +100,12 @@ function createMessageElement(msg) {
     return wrapper;
 }
 
+/**
+ * Opens the delete confirmation modal for a message and sets the form action to delete it.
+ *
+ * @param {Object} msg - The message to delete.
+ * @returns {void}
+ */
 function openDeleteModal(msg) {
     const deleteMessageContent = document.getElementById('deleteMessageContent');
     deleteMessageContent.textContent = 'the message:';
@@ -99,6 +123,14 @@ function openDeleteModal(msg) {
 };
 
 
+/**
+ * Replaces the message text with an inline edit input and save/cancel buttons.
+ * Sets `state.isEditing` so polling does not overwrite the edit.
+ *
+ * @param {Object} msg - The message being edited.
+ * @param {HTMLElement} content - The element that holds the message text.
+ * @returns {void}
+ */
 function startEdit(msg, content) {
     state.isEditing = true;
     const edit = document.createElement('input');
@@ -134,6 +166,14 @@ function startEdit(msg, content) {
     edit.focus();
 }
 
+/**
+ * Sends the edited content to the server and reloads the messages on success.
+ * On failure, shows an error that hides itself after a few seconds.
+ *
+ * @param {Object} msg - The message being edited.
+ * @param {string} newContent - The new text.
+ * @returns {Promise<void>}
+ */
 async function saveEdit(msg, newContent) {
     try {
         const response = await updateMessage(msg.id, newContent);
@@ -159,6 +199,13 @@ async function saveEdit(msg, newContent) {
 }
 
 
+/**
+ * Loads all messages and re-renders the list, only if something changed since the last load.
+ * Keeps the scroll position, unless the user was already at the bottom.
+ * Redirects to the login page on 401; shows an error on server or network failure.
+ *
+ * @returns {Promise<void>}
+ */
 async function loadMessages() {
     try {
         const response = await fetchMessages();

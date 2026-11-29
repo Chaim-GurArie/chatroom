@@ -1,3 +1,7 @@
+/**
+ * @file Authentication controller: login/logout pages and the two-step registration flow.
+ */
+
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
@@ -7,6 +11,15 @@ const { validatePersonalInfo, validatePassword, isValidEmail } = require('../uti
 const REGISTER_TIMEOUT = 30;
 const EMAIL_IN_USE_MSG = 'this email is already in use, please choose another one';
 
+/**
+ * Renders the login page (home page).
+ * Reads and clears one-time flash values stored in the session:
+ * `loginError` (failed login message) and `registerSuccess` (shown after a completed registration).
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>}
+ */
 async function showLogin(req, res) {
     const error = req.session.loginError;
     delete req.session.loginError;
@@ -16,11 +29,30 @@ async function showLogin(req, res) {
     res.render('login', { title: 'Login', registered, error });
 }
 
+/**
+ * Renders the registration page.
+ * Prefills step 1 from the `registerData` cookie, if it has not expired yet.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>}
+ */
 async function showRegister(req, res) {
     res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
 }
 
 
+/**
+ * Handles the login form (POST /login).
+ * Validates the input, checks the user and the bcrypt password hash, and on success
+ * regenerates the session (prevents session fixation) before storing the user in it.
+ * On failure, stores an error message in the session and redirects back to the login page (PRG pattern).
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @param {import('express').NextFunction} next - Forwards session errors to the Express error handler.
+ * @returns {Promise<void>}
+ */
 async function login(req, res,next) {
  const password = (req.body.password || '').trim();
   const email = (req.body.email || '').trim().toLowerCase();
@@ -59,6 +91,13 @@ async function login(req, res,next) {
   }
 }
 
+/**
+ * Logs the user out (POST /logout): destroys the session and clears the session cookie.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>}
+ */
 async function logout(req, res){
       req.session.destroy(function (err) {
     if (err) {
@@ -70,6 +109,15 @@ async function logout(req, res){
   });
 }
 
+/**
+ * Registration step 1 (POST /register/personal-info-card).
+ * Validates email, first name and last name, checks that the email is not taken,
+ * and saves the data in a short-lived `registerData` cookie (`REGISTER_TIMEOUT` seconds).
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} JSON: `{ ok: true }` on success, `{ field, message }` with 400/409 on failure, 500 on server error.
+ */
 async function registerPersonalInfo(req, res){
  const email = (req.body.email || '').trim().toLowerCase();
   const username = (req.body.username || '').trim();
@@ -100,6 +148,16 @@ async function registerPersonalInfo(req, res){
   }
 }
 
+/**
+ * Registration step 2 (POST /register/credentials-card).
+ * Requires the `registerData` cookie from step 1 (410 if expired), validates the passwords,
+ * hashes the password with bcrypt and creates the user.
+ * A unique-constraint error (race between two registrations) is also reported as 409.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} JSON: `{ ok: true }` on success, `{ field?, message }` with 400/409/410 on failure, 500 on server error.
+ */
 async function registerCredentials(req, res){
      const registerData = req.cookies.registerData;
   if (!registerData) {

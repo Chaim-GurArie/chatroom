@@ -1,3 +1,8 @@
+/**
+ * @file Two-step registration form: client-side validation, step switching and server error display.
+ * @module register/main
+ */
+
 import { sendCredentials, sendPersonalInfo } from './api.js';
 
 const personalInfoCard = document.getElementById('personalInfoCard');
@@ -17,11 +22,24 @@ document.querySelectorAll('.invalid-feedback').forEach(feedback => {
     feedback.dataset.defaultMessage = feedback.textContent;
 });
 
+/**
+ * Hides one registration step and shows the other.
+ *
+ * @param {HTMLElement} elementToHide
+ * @param {HTMLElement} elementToShow
+ * @returns {void}
+ */
 function toggleCards(elementToHide, elementToShow) {
     elementToHide.classList.add('d-none');
     elementToShow.classList.remove('d-none');
 }
 
+/**
+ * Shows a general (not field-specific) error message at the top of the form.
+ *
+ * @param {string} message
+ * @returns {void}
+ */
 function showAlert(message) {
     registerErrorMessage.textContent = message;
     registerErrorAlert.classList.remove('d-none');
@@ -105,12 +123,25 @@ credentialsCard.addEventListener('submit', async (event) => {
 
 });
 
+/**
+ * Checks that two password inputs have the same value and marks both as invalid if not.
+ *
+ * @param {HTMLInputElement} inputA
+ * @param {HTMLInputElement} inputB
+ * @returns {boolean} True if the values match.
+ */
 function passwordMatch(inputA, inputB) {
     const mismatch = inputA.value !== inputB.value;
     [inputA, inputB].forEach(input => input.classList.toggle('is-invalid', mismatch));
     return !mismatch;
 }
 
+/**
+ * Runs the browser's built-in validation on every input in a step and marks invalid ones.
+ *
+ * @param {HTMLElement} stepElement - The form (step) to validate.
+ * @returns {boolean} True if all inputs are valid.
+ */
 function validateStep(stepElement) {
     const inputs = stepElement.querySelectorAll('input');
     let isStepValid = true;
@@ -137,6 +168,12 @@ document.addEventListener('input', (event) => {
     }
 });
 
+/**
+ * Clears all inputs in a form and removes their invalid state.
+ *
+ * @param {HTMLElement} container - The form to clear.
+ * @returns {void}
+ */
 function clearForm(container) {
     container.querySelectorAll('input').forEach(input => {
         input.value = '';

@@ -1,3 +1,7 @@
+/**
+ * @file REST API controller for messages (mounted under /api). All responses are JSON.
+ */
+
 const Message = require('../models/Message');
 const User = require('../models/User');
 const { Op } = require('sequelize');
@@ -5,6 +9,13 @@ const { Op } = require('sequelize');
 const MAX_MESSAGE_LENGTH = 500;
 
 
+/**
+ * GET /api/messages - returns all messages with their author, oldest first.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} JSON `{ messages }`, or 500 on server error.
+ */
 async function getMessages(req, res){
         try {
         const messages = await Message.findAll({
@@ -22,6 +33,13 @@ async function getMessages(req, res){
     }
 }
 
+/**
+ * POST /api/messages - creates a message for the logged-in user.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} 201 with `{ message }` (including its author), 400 on invalid content, 500 on server error.
+ */
 async function createMessage(req, res){
      const content = (req.body.content || '').trim();
     if (!content) {
@@ -52,6 +70,13 @@ async function createMessage(req, res){
 }
 
 
+/**
+ * PUT /api/messages/:id - edits the content of a message. Only the owner may edit it.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} 200 with `{ message }`, 400 on invalid content, 403 if not the owner, 404 if not found, 500 on server error.
+ */
 async function updateMessage(req, res){
      const content = (req.body.content || '').trim();
     if (!content) {
@@ -89,6 +114,13 @@ async function updateMessage(req, res){
     }
 }
 
+/**
+ * DELETE /api/messages/:id - soft-deletes a message. Only the owner may delete it.
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} 200 with `{ ok: true, id }`, 403 if not the owner, 404 if not found, 500 on server error.
+ */
 async function deleteMessage(req, res){
         try {
         const message = await Message.findByPk(req.params.id);
@@ -109,6 +141,13 @@ async function deleteMessage(req, res){
     }
 }
 
+/**
+ * GET /api/messages/search?q=text - returns messages whose content contains the query (SQL LIKE).
+ *
+ * @param {import('express').Request} req - Express request object.
+ * @param {import('express').Response} res - Express response object.
+ * @returns {Promise<void>} JSON `{ messages }`, 400 on an empty query, 500 on server error.
+ */
 async function searchMessage(req, res){
         const query = (req.query.q || '').trim();
     if (!query) {
