@@ -4,6 +4,7 @@ const bcrypt = require('bcrypt');
 const User = require('../models/User');
 const Message = require('../models/Message');
 const REGISTER_TIMEOUT = 30;
+const EMAIL_IN_USE_MSG='this email is already in use, please choose another one';
 var router = express.Router();
 
 /* GET home page. */
@@ -53,7 +54,7 @@ router.post('/register/personal-info-card', async function (req, res, next) {
     if (existingUser) {
       return res.status(409).json({
         field: 'email',
-        message: 'this email is already in use, please choose another one'
+        message: EMAIL_IN_USE_MSG
       });
     }
 
@@ -88,7 +89,7 @@ router.post('/register/credentials-card', async function (req, res, next) {
     if (existingUser) {
       return res.status(409).json({
         field: 'email',
-        message: 'this email is already in use, please choose another one'
+        message: EMAIL_IN_USE_MSG
       });
     }
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -103,6 +104,10 @@ router.post('/register/credentials-card', async function (req, res, next) {
     req.session.registerSuccess = true;
     return res.json({ ok: true });
   } catch (err) {
+    if (err.name === 'SequelizeUniqueConstraintError') {
+    return res.status(409).json({ field: 'email',
+      message:EMAIL_IN_USE_MSG }); 
+  }
     console.error(err);
     return res.status(500).json({ message: 'Server error' });
   }
