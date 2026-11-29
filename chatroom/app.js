@@ -7,7 +7,7 @@ const logger = require('morgan');
 
 const session=require('express-session')
 
-const indexRouter = require('./routes/index');
+const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
 const chatRouter = require('./routes/chat');
 
@@ -47,7 +47,7 @@ app.use(session({
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.use('/', indexRouter);
+app.use('/', authRouter);
 app.use('/', chatRouter);
 app.use('/api', apiRouter);
 

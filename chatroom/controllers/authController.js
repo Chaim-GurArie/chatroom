@@ -1,33 +1,66 @@
-const express = require('express');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
+
 const { validatePersonalInfo, validatePassword, isValidEmail } = require('../utils/validators');
-const { requireLogin, redirectIfLoggedIn } = require('../middleware/auth');
 
 const REGISTER_TIMEOUT = 30;
 const EMAIL_IN_USE_MSG = 'this email is already in use, please choose another one';
-const router = express.Router();
+
+async function showLogin(req, res) {
+    const error = req.session.loginError;
+    delete req.session.loginError;
+
+    const registered = req.session.registerSuccess;
+    delete req.session.registerSuccess;
+    res.render('login', { title: 'Login', registered, error });
+}
+
+async function showRegister(req, res) {
+    res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
+}
 
 
-/* GET home page. */
-router.get('/', redirectIfLoggedIn, function (req, res, next) {
-  const error = req.session.loginError;
-  delete req.session.loginError;
+async function login(req, res,next) {
+ const password = (req.body.password || '').trim();
+  const email = (req.body.email || '').trim().toLowerCase();
 
-  const registered = req.session.registerSuccess;
-  delete req.session.registerSuccess;
-  res.render('login', { title: 'Login', registered, error });
-});
+  if (!password || !email) {
+    req.session.loginError = 'Email and password are required.';
+    return res.redirect('/');
+  }
+  if (!validator.isLength(password, { min: 6, max: 32 }) || !isValidEmail(email)) {
+    req.session.loginError = 'Invalid email or password.';
+    return res.redirect('/');
+  }
+  try {
+    const existingUser = await User.findOne({ where: { email } });
+    if (!existingUser) {
+      req.session.loginError = 'Invalid email or password.';
+      return res.redirect('/');
+    }
+    const isPasswordValid = await bcrypt.compare(password, existingUser.password);
+    if (!isPasswordValid) {
+      req.session.loginError = 'Invalid email or password.';
+      return res.redirect('/');
+    }
+    req.session.regenerate((err) => {
+      if (err) return next(err);
 
-router.get('/register', redirectIfLoggedIn, function (req, res, next) {
-  res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
-});
+      req.session.userId = existingUser.id;
+      req.session.username = existingUser.username;
+      return res.redirect('/chatroom');
+    });
+  }
+  catch (err) {
+    console.error(err);
+    req.session.loginError = 'Server error, please try again.';
+    return res.redirect('/');
+  }
+}
 
-
-
-router.post('/logout', requireLogin, function (req, res, next) {
-  req.session.destroy(function (err) {
+async function logout(req, res){
+      req.session.destroy(function (err) {
     if (err) {
       console.error(err);
       return res.redirect('/chatroom');
@@ -35,11 +68,10 @@ router.post('/logout', requireLogin, function (req, res, next) {
     res.clearCookie('connect.sid');
     return res.redirect('/');
   });
-});
+}
 
-
-router.post('/register/personal-info-card', async function (req, res, next) {
-  const email = (req.body.email || '').trim().toLowerCase();
+async function registerPersonalInfo(req, res){
+ const email = (req.body.email || '').trim().toLowerCase();
   const username = (req.body.username || '').trim();
   const userLastName = (req.body.userLastName || '').trim();
 
@@ -66,10 +98,10 @@ router.post('/register/personal-info-card', async function (req, res, next) {
     console.error(err);
     return res.status(500).json({ message: 'Server error' });
   }
-});
+}
 
-router.post('/register/credentials-card', async function (req, res, next) {
-  const registerData = req.cookies.registerData;
+async function registerCredentials(req, res){
+     const registerData = req.cookies.registerData;
   if (!registerData) {
     return res.status(410).json({ message: 'Registration session expired. Please start over.' });
   }
@@ -112,53 +144,8 @@ router.post('/register/credentials-card', async function (req, res, next) {
     console.error(err);
     return res.status(500).json({ message: 'Server error' });
   }
-});
 
-router.post('/login', async function (req, res, next) {
-  const password = (req.body.password || '').trim();
-  const email = (req.body.email || '').trim().toLowerCase();
-
-  if (!password || !email) {
-    req.session.loginError = 'Email and password are required.';
-    return res.redirect('/');
-  }
-  if (!validator.isLength(password, { min: 6, max: 32 }) || !isValidEmail(email)) {
-    req.session.loginError = 'Invalid email or password.';
-    return res.redirect('/');
-  }
-  try {
-    const existingUser = await User.findOne({ where: { email } });
-    if (!existingUser) {
-      req.session.loginError = 'Invalid email or password.';
-      return res.redirect('/');
-    }
-    const isPasswordValid = await bcrypt.compare(password, existingUser.password);
-    if (!isPasswordValid) {
-      req.session.loginError = 'Invalid email or password.';
-      return res.redirect('/');
-    }
-    req.session.regenerate((err) => {
-      if (err) return next(err);
-
-      req.session.userId = existingUser.id;
-      req.session.username = existingUser.username;
-      return res.redirect('/chatroom');
-    });
-  }
-  catch (err) {
-    console.error(err);
-    req.session.loginError = 'Server error, please try again.';
-    return res.redirect('/');
-  }
-});
+}
 
 
-
-
-
-
-
-
-
-
-module.exports = router;
+module.exports = { showLogin, showRegister,login,logout,registerPersonalInfo,registerCredentials};
