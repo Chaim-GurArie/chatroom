@@ -7,10 +7,13 @@ Users register in two steps, log in, and chat in a shared room that updates live
 
 > \* This is an academic project (Internet Programming course). Some design choices follow the assignment's requirements. See [Assignment constraints](#assignment-constraints).
 
-<!-- Screenshots: put images in docs/ and uncomment
-![Login](docs/login.png)
-![Chatroom](docs/chatroom.png)
--->
+## Screenshots
+
+| Login | Chatroom |
+|-------|----------|
+| ![Login page](docs/login.png) | ![Chatroom with messages](docs/chatroom.png) |
+| **Registration, step 1:** personal details | **Registration, step 2:** choose a password |
+| ![Registration step 1](docs/register-details.png) | ![Registration step 2](docs/register-password.png) |
 
 ## Features
 
