@@ -2,13 +2,13 @@ const express = require('express');
 const validator = require('validator');
 const bcrypt = require('bcrypt');
 const User = require('../models/User');
-const Message = require('../models/Message');
 const { validatePersonalInfo, validatePassword, isValidEmail } = require('../utils/validators');
 const { requireLogin, redirectIfLoggedIn } = require('../middleware/auth');
+
 const REGISTER_TIMEOUT = 30;
 const EMAIL_IN_USE_MSG = 'this email is already in use, please choose another one';
 const router = express.Router();
-const MAX_MESSAGE_LENGTH = 500;
+
 
 /* GET home page. */
 router.get('/', redirectIfLoggedIn, function (req, res, next) {
@@ -24,11 +24,7 @@ router.get('/register', redirectIfLoggedIn, function (req, res, next) {
   res.render('register', { title: 'Register', data: req.cookies.registerData || {} });
 });
 
-router.get('/chatroom', requireLogin, function (req, res, next) {
-  const error = req.session.chatError;
-  delete req.session.chatError;
-  res.render('chatroom', { title: 'Chatroom', username: req.session.username, userId: req.session.userId, error });
-});
+
 
 router.post('/logout', requireLogin, function (req, res, next) {
   req.session.destroy(function (err) {
@@ -157,50 +153,7 @@ router.post('/login', async function (req, res, next) {
 });
 
 
-router.post('/messages', requireLogin, async function (req, res, next) {
-  const content = (req.body.content || '').trim();
-  if (content.length > MAX_MESSAGE_LENGTH || !content) {
-    req.session.chatError = 'Message must be 1-500 characters.';
-    return res.redirect('/chatroom')
-  }
-  try {
-    await Message.create({
-      content: content,
-      UserId: req.session.userId
-    });
 
-  } catch (err) {
-    console.error(err);
-    req.session.chatError = 'Server error, please try again.';
-    return res.redirect('/chatroom')
-  }
-  return res.redirect('/chatroom')
-});
-
-router.post('/messages/:id/delete', requireLogin, async function (req, res, next) {
-
-  try {
-    const message = await Message.findByPk(req.params.id);
-    if (!message) {
-      req.session.chatError = 'Message not found.';
-      return res.redirect('/chatroom');
-    }
-
-    if (message.UserId !== req.session.userId) {
-      req.session.chatError = 'You are not allowed to delete this message.';
-      return res.redirect('/chatroom');
-    }
-
-    await message.destroy();
-
-  } catch (err) {
-    console.error(err);
-    req.session.chatError = 'Server error, please try again.';
-    return res.redirect('/chatroom')
-  }
-  return res.redirect('/chatroom');
-
-});
 
 
 
