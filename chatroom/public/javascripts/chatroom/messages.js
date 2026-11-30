@@ -170,6 +170,11 @@ function startEdit(msg, content) {
     cancelIcon.setAttribute('aria-hidden', 'true');
     cancelBtn.appendChild(cancelIcon);
     cancelBtn.addEventListener('click', () => { state.isEditing = false; state.lastSnapShot = ''; loadMessages(); });
+    // Keyboard shortcuts: Enter saves, Escape cancels (keyboard accessibility)
+    edit.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveBtn.click();
+        if (e.key === 'Escape') cancelBtn.click();
+    });
     content.classList.add("input-group", "input-group-sm");
     content.textContent = '';
     content.appendChild(edit);

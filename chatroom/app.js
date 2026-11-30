@@ -11,6 +11,7 @@ const SequelizeStore = require('connect-session-sequelize')(session.Store);
 const authRouter = require('./routes/auth');
 const apiRouter = require('./routes/api');
 const chatRouter = require('./routes/chat');
+const pagesRouter = require('./routes/pages');
 
 
 
@@ -55,6 +56,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/', authRouter);
 app.use('/', chatRouter);
 app.use('/api', apiRouter);
+app.use('/', pagesRouter);
 
 // catch 404 and forward to error handler
 app.use(function(req, res, next) {

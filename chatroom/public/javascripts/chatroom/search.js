@@ -191,14 +191,26 @@ function closeSearch() {
  * @returns {void}
  */
 function initSearch(onClose) {
-    searchBtn.addEventListener('click', () => { state.isSearching = true; toggleForm(inputForm, searchForm); });
+    searchBtn.addEventListener('click', () => {
+        state.isSearching = true;
+        toggleForm(inputForm, searchForm);
+        contentToSearch.focus(); // keyboard / screen-reader users land in the search box
+    });
     searchForm.addEventListener('submit', (e) => {
         e.preventDefault();
         searchContent();
     });
     up.addEventListener('click', () => { goNext(); foundContent(); });
     down.addEventListener('click', () => { goPrev(); foundContent(); });
-    cancelSearch.addEventListener('click', () => { closeSearch(); onClose(); });
+    cancelSearch.addEventListener('click', () => {
+        closeSearch();
+        onClose();
+        searchBtn.focus(); // return focus to where the user opened the search
+    });
+    // Escape closes the search (keyboard accessibility)
+    searchForm.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') cancelSearch.click();
+    });
 }
 
 export { initSearch };
