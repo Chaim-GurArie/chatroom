@@ -5,90 +5,93 @@
     <%- include('partials/head') %>
 </head>
 
-<body class="bg-light d-flex align-items-center justify-content-center min-vh-100 px-3">
+<body class="bg-light d-flex flex-column min-vh-100 px-3">
+
+    <main class="d-flex flex-grow-1 align-items-center justify-content-center">
+        <div id="personalInfoCard" class="card shadow-sm border-0" style="width: 100%; max-width: 400px;">
+            <div class="card-body p-4 p-md-5">
+                <h2 class="card-title text-center fw-bold mb-4">Register</h2>
+                <div class="alert alert-warning d-none" role="alert" id="registerErrorAlert">
+                    <span id="registerErrorMessage"></span>
+                </div>
+                <form novalidate>
+                    <div class="mb-3">
+                        <label for="email" class="form-label">Email address</label>
+                        <input type="email" class="form-control" id="email" name="email" value="<%= data.email || '' %>"
+                            placeholder="name@example.com" required maxlength="32" />
+                        <div class="invalid-feedback">Please enter a valid email address.</div>
+                    </div>
 
 
-    <div id="personalInfoCard" class="card shadow-sm border-0" style="width: 100%; max-width: 400px;">
-        <div class="card-body p-4 p-md-5">
-            <h2 class="card-title text-center fw-bold mb-4">Register</h2>
-            <div class="alert alert-warning d-none" role="alert" id="registerErrorAlert">
-                <span id="registerErrorMessage"></span>
+                    <div class="mb-4">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text" class="form-control" id="username" name="username"
+                            value="<%= data.username || '' %>" placeholder="Enter your username" required maxlength="32"
+                            pattern="[a-zA-Z]+" minlength="3" />
+                        <div class="invalid-feedback">Please enter a valid username.</div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="userLastName" class="form-label">Last Name</label>
+                        <input type="text" class="form-control" id="userLastName" name="userLastName"
+                            value="<%= data.userLastName || '' %>" placeholder="Enter your last name" required
+                            maxlength="32" pattern="[a-zA-Z]+" minlength="3" />
+                        <div class="invalid-feedback">Please enter a valid last name.</div>
+                    </div>
+
+
+                    <div class="d-flex gap-2">
+                        <button id="nextStepBtn" type="submit" class="btn btn-primary btn-lg w-100">continue</button>
+                    </div>
+
+                    <hr class="my-4 text-muted">
+                    <p class="text-center text-muted mb-0">
+                        Already have an account? <a href="/"
+                            class="text-primary fw-semibold text-decoration-none">Login</a>
+                    </p>
+                </form>
             </div>
-            <form novalidate>
-                <div class="mb-3">
-                    <label for="email" class="form-label">Email address</label>
-                    <input type="email" class="form-control" id="email" name="email" value="<%= data.email || '' %>"
-                        placeholder="name@example.com" required maxlength="32" />
-                    <div class="invalid-feedback">Please enter a valid email address.</div>
-                </div>
-
-
-                <div class="mb-4">
-                    <label for="username" class="form-label">Username</label>
-                    <input type="text" class="form-control" id="username" name="username"
-                        value="<%= data.username || '' %>" placeholder="Enter your username" required maxlength="32"
-                        pattern="[a-zA-Z]+" minlength="3" />
-                    <div class="invalid-feedback">Please enter a valid username.</div>
-                </div>
-
-                <div class="mb-4">
-                    <label for="userLastName" class="form-label">Last Name</label>
-                    <input type="text" class="form-control" id="userLastName" name="userLastName"
-                        value="<%= data.userLastName || '' %>" placeholder="Enter your last name" required
-                        maxlength="32" pattern="[a-zA-Z]+" minlength="3" />
-                    <div class="invalid-feedback">Please enter a valid last name.</div>
-                </div>
-
-
-                <div class="d-flex gap-2">
-                    <button id="nextStepBtn" type="submit" class="btn btn-primary btn-lg w-100">continue</button>
-                </div>
-
-                <hr class="my-4 text-muted">
-                <p class="text-center text-muted mb-0">
-                    Already have an account? <a href="/"
-                        class="text-primary fw-semibold text-decoration-none">Login</a>
-                </p>
-            </form>
         </div>
-    </div>
 
-    <div id="credentialsCard" class="card shadow-sm border-0 d-none" style="width: 100%; max-width: 400px;">
-        <div class="card-body p-4 p-md-5">
-            <h2 id="credentialsCardTitle" class="card-title text-center fw-bold mb-4">Login</h2>
+        <div id="credentialsCard" class="card shadow-sm border-0 d-none" style="width: 100%; max-width: 400px;">
+            <div class="card-body p-4 p-md-5">
+                <h2 id="credentialsCardTitle" class="card-title text-center fw-bold mb-4">Login</h2>
 
-            <form  id="credentialsForm" novalidate>
-                <div class="mb-3">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" class="form-control" id="password" name="password"
-                        placeholder="Enter your password" required maxlength="32" minlength="6"
-                        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).*" />
-                    <div class="invalid-feedback">Please enter a valid password.</div>
+                <form id="credentialsForm" novalidate>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password" class="form-control" id="password" name="password"
+                            placeholder="Enter your password" required maxlength="32" minlength="6"
+                            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).*" />
+                        <div class="invalid-feedback">Please enter a valid password.</div>
 
-                </div>
+                    </div>
 
 
-                <div class="mb-4">
-                    <label for="confirmPassword" class="form-label">Confirm Password</label>
-                    <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
-                        placeholder="Confirm your password" required maxlength="32" minlength="6"
-                        pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).*" />
-                    <div class="invalid-feedback">Passwords do not match.</div>
-                </div>
+                    <div class="mb-4">
+                        <label for="confirmPassword" class="form-label">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirmPassword" name="confirmPassword"
+                            placeholder="Confirm your password" required maxlength="32" minlength="6"
+                            pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z0-9]).*" />
+                        <div class="invalid-feedback">Passwords do not match.</div>
+                    </div>
 
-                <div class="d-flex gap-2">
-                    <button id="registerBtn" class="btn btn-primary btn-lg w-50">register</button>
-                    <button id="prevStepBtn" type="button" class="btn btn-outline-secondary btn-lg w-50">back</button>
-                </div>
-                <hr class="my-4 text-muted">
-                <p class="text-center text-muted mb-0">
-                    Already have an account? <a href="/"
-                        class="text-primary fw-semibold text-decoration-none">Login</a>
-                </p>
-            </form>
+                    <div class="d-flex gap-2">
+                        <button id="registerBtn" class="btn btn-primary btn-lg w-50">register</button>
+                        <button id="prevStepBtn" type="button"
+                            class="btn btn-outline-secondary btn-lg w-50">back</button>
+                    </div>
+                    <hr class="my-4 text-muted">
+                    <p class="text-center text-muted mb-0">
+                        Already have an account? <a href="/"
+                            class="text-primary fw-semibold text-decoration-none">Login</a>
+                    </p>
+                </form>
+            </div>
         </div>
-    </div>
-    <script src="/javascripts/register/main.js" type="module"></script>
+    </main>
+    <%- include('partials/footer') %>
+        <script src="/javascripts/register/main.js" type="module"></script>
 </body>
 
 </html>
