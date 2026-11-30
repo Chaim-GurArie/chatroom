@@ -71,17 +71,22 @@ function createMessageElement(msg) {
         deleteMsg.type = 'button';
         deleteMsg.className = 'btn btn-sm btn-outline-danger';
         deleteMsg.title = 'Delete';
+        deleteMsg.setAttribute('aria-label', 'Delete message');
 
         const deleteIcon = document.createElement('i');
         deleteIcon.className = 'bi bi-trash';
+        deleteIcon.setAttribute('aria-hidden', 'true');
         deleteMsg.appendChild(deleteIcon);
         deleteMsg.addEventListener('click', () => openDeleteModal(msg));
 
         const editMsg = document.createElement('button');
         editMsg.type = 'button';
         editMsg.className = 'btn btn-sm btn-outline-secondary';
+        editMsg.title = 'Edit';
+        editMsg.setAttribute('aria-label', 'Edit message');
         const editIcon = document.createElement('i');
         editIcon.className = 'bi bi-pencil';
+        editIcon.setAttribute('aria-hidden', 'true');
         editMsg.appendChild(editIcon);
         editMsg.addEventListener('click', () => startEdit(msg, content));
 
@@ -138,14 +143,18 @@ function startEdit(msg, content) {
     edit.type = "text";
     edit.value = content.textContent;
     edit.maxLength = "500"
+    edit.setAttribute('aria-label', 'Edit message');
 
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'btn btn-sm btn-outline-success';
+    saveBtn.title = 'Save';
+    saveBtn.setAttribute('aria-label', 'Save changes');
 
 
     const saveIcon = document.createElement('i');
     saveIcon.className = 'bi bi-check-lg';
+    saveIcon.setAttribute('aria-hidden', 'true');
     saveBtn.appendChild(saveIcon);
 
     saveBtn.addEventListener('click', () => saveEdit(msg, edit.value.trim()));
@@ -153,9 +162,12 @@ function startEdit(msg, content) {
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'btn btn-sm btn-outline-secondary';
+    cancelBtn.title = 'Cancel';
+    cancelBtn.setAttribute('aria-label', 'Cancel editing');
 
     const cancelIcon = document.createElement('i');
     cancelIcon.className = 'bi bi-x-lg';
+    cancelIcon.setAttribute('aria-hidden', 'true');
     cancelBtn.appendChild(cancelIcon);
     cancelBtn.addEventListener('click', () => { state.isEditing = false; state.lastSnapShot = ''; loadMessages(); });
     content.classList.add("input-group", "input-group-sm");
