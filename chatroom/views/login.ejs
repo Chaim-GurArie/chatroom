@@ -10,32 +10,34 @@
     <div class="card shadow-sm border-0" style="width: 100%; max-width: 400px;">
         <div class="card-body p-4 p-md-5">
             <% if (registered) { %>
-  <div class="alert alert-success">you are now registered</div>
-<% } %>
+                <div class="alert alert-success">you are now registered</div>
+                <% } %>
 
-<% if (error) { %>
-  <div class="alert alert-danger"><%= error %></div>
-<% } %>
-            <h2 class="card-title text-center fw-bold mb-4">Login</h2>
+                    <% if (error) { %>
+                        <div class="alert alert-danger">
+                            <%= error %>
+                        </div>
+                        <% } %>
+                            <h2 class="card-title text-center fw-bold mb-4">Login</h2>
 
-            <form action="/login" method="POST">
-                <div class="mb-3">
-                    <label for="mail" class="form-label">Email address</label>
-                    <input type="email" class="form-control" id="mail" name="email" placeholder="name@example.com"
-                        required />
-                </div>
+                            <form action="/login" method="POST">
+                                <div class="mb-3">
+                                    <label for="mail" class="form-label">Email address</label>
+                                    <input type="email" class="form-control" id="mail" name="email"
+                                        placeholder="name@example.com" required />
+                                </div>
 
-                <div class="mb-4">
-                    <label for="password" class="form-label">Password</label>
-                    <input type="password" class="form-control" id="password" name="password"
-                        placeholder="Enter your password" required />
-                </div>
+                                <div class="mb-4">
+                                    <label for="password" class="form-label">Password</label>
+                                    <input type="password" class="form-control" id="password" name="password"
+                                        placeholder="Enter your password" required />
+                                </div>
 
-                <div class="d-flex gap-2">
-                    <button type="submit" class="btn btn-primary btn-lg w-50">Login</button>
-                    <a href="/register" class="btn btn-outline-secondary btn-lg w-50">Register</a>
-                </div>
-            </form>
+                                <div class="d-flex gap-2">
+                                    <button type="submit" class="btn btn-primary btn-lg w-50">Login</button>
+                                    <a href="/register" class="btn btn-outline-secondary btn-lg w-50">Register</a>
+                                </div>
+                            </form>
         </div>
     </div>
 
