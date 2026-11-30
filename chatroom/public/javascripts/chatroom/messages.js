@@ -46,7 +46,7 @@ function createMessageElement(msg) {
 
     const timestamp = document.createElement('small');
     timestamp.className = 'text-muted';
-    timestamp.textContent = new Date(msg.createdAt).toLocaleString();
+    timestamp.textContent = new Date(msg.createdAt).toLocaleString(undefined,{dateStyle:'short',timeStyle:'short'});
 
     if (msg.updatedAt !== msg.createdAt) {
         const editedSpan = document.createElement('small');
